@@ -1,12 +1,83 @@
-
 <!DOCTYPE html>
-<html>
+<html lang="id">
 <head>
-    <title>Website Pertama</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Catatan Keuangan</title>
+<meta name="claude:search" content="Pencatat keuangan pribadi untuk pemasukan dan pengeluaran dalam rupiah. Pengguna mengisi keterangan dan jumlah, lalu saldo dihitung otomatis dan catatan tersimpan di browser.">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#eef5f1;--card:#fff;--ink:#14302a;--line:#c9dbd3;--in:#1b7a43;--out:#c0392b;color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10201c;--card:#19302a;--ink:#e8f3ee;--line:#31503f;--in:#5fd38d;--out:#ff8a7a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#10201c;--card:#19302a;--ink:#e8f3ee;--line:#31503f;--in:#5fd38d;--out:#ff8a7a;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{max-width:520px;margin:auto;padding:24px 16px}
+h1{font-size:1.2rem;margin:0}
+#saldo{font-size:2.4rem;font-weight:700;margin:4px 0;overflow-wrap:anywhere}
+.in{color:var(--in)}.out{color:var(--out)}
+form{display:grid;gap:8px;margin:20px 0}
+input,button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px}
+button{font-weight:600;cursor:pointer}
+.dua{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+ul{list-style:none;padding:0}
+li{display:flex;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+li div{flex:1;min-width:0;overflow-wrap:anywhere}
+li button{padding:4px 10px}
+small{display:block;opacity:.7}
+</style>
 </head>
 <body>
-    <h1>Halo, Alif!</h1>
-    <p>Saya sedang belajar coding.</p>
-    <p>Ini website pertama saya.</p>
+<main>
+<h1>Catatan Keuangan</h1>
+<div id="saldo">Rp0</div>
+<div>Pemasukan <b class="in" id="masuk"></b><br>Pengeluaran <b class="out" id="keluar"></b></div>
+<form id="f">
+<input id="ket" placeholder="Keterangan, misalnya uang jajan" aria-label="Keterangan" required>
+<input id="jml" type="number" min="1" step="1" inputmode="numeric" placeholder="Jumlah (Rp)" aria-label="Jumlah" required>
+<div class="dua">
+<button class="in" value="1">+ Pemasukan</button>
+<button class="out" value="-1">− Pengeluaran</button>
+</div>
+</form>
+<small id="info"></small>
+<ul id="daftar"></ul>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const rp=n=>(n<0?'−':'')+'Rp'+Math.abs(n).toLocaleString('id-ID');
+let data=[];
+try{data=JSON.parse(localStorage.getItem('keuangan'))||[]}catch(e){}
+function simpan(){
+  try{localStorage.setItem('keuangan',JSON.stringify(data))}
+  catch(e){$('info').textContent='Catatan tidak bisa disimpan di browser ini.'}
+}
+function tampil(){
+  let m=0,k=0;
+  $('daftar').textContent='';
+  data.forEach((d,i)=>{
+    d.n>0?m+=d.n:k-=d.n;
+    const li=document.createElement('li'),div=document.createElement('div'),t=document.createElement('small'),b=document.createElement('b'),h=document.createElement('button');
+    div.textContent=d.k;t.textContent=d.t;div.append(t);
+    b.textContent=rp(d.n);b.className=d.n>0?'in':'out';
+    h.textContent='Hapus';
+    h.onclick=()=>{
+      if(h.textContent==='Hapus'){h.textContent='Yakin?';return}
+      data.splice(i,1);simpan();tampil();
+    };
+    li.append(div,b,h);$('daftar').prepend(li);
+  });
+  $('saldo').textContent=rp(m-k);
+  $('masuk').textContent=rp(m);
+  $('keluar').textContent=rp(k);
+}
+$('f').onsubmit=e=>{
+  e.preventDefault();
+  const arah=Number(e.submitter?e.submitter.value:0),n=Math.round(Number($('jml').value)),k=$('ket').value.trim();
+  if(!arah||!k||!(n>0))return;
+  data.push({k,n:n*arah,t:new Date().toLocaleString('id-ID',{dateStyle:'medium',timeStyle:'short'})});
+  simpan();tampil();e.target.reset();
+};
+tampil();
+</script>
 </body>
 </html>
